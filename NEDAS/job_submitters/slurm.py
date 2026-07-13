@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from time import sleep
 from NEDAS.utils.conversion import seconds_to_timestr
-from NEDAS.utils.progress import find_keyword_in_file
+from NEDAS.utils.progress import find_keyword_in_file, watch_files
 from .hpc import HPCJobSubmitter
 
 class SLURMJobSubmitter(HPCJobSubmitter):
@@ -105,6 +105,7 @@ class SLURMJobSubmitter(HPCJobSubmitter):
         self.job_id = int(p.stdout.split()[-1])
 
         self.log_file = log_file.replace('%j', str(self.job_id))
+        ##watch_files(self.log_file) #probably not working 
 
         if self.debug:
             print(f"JobSubmitter: job '{self.job_name}' submitted with ID {self.job_id} to SLURM scheduler", flush=True)
@@ -147,6 +148,8 @@ class SLURMJobSubmitter(HPCJobSubmitter):
                 elapsed_time += self.check_dt
 
                 # open log file and seek to the last position
+                if not os.path.exists(self.log_file):
+                    sleep(200)
                 with open(self.log_file, 'r') as f:
                     f.seek(file_pointer)
                     new_content = f.read()

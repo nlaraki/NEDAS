@@ -651,6 +651,7 @@ class Topaz5Model(Model[RegularGrid]):
             self.c.run_job(f"cp -fL {file} {file1}", nproc=1)
             self.c.run_job(f"ln -fs {file1} {os.path.join(run_dir, 'restart.'+tstr+ext)}", nproc=1)
         self.c.fs.make_dir(os.path.join(run_dir, 'cice'))
+    
         tstr = f"{time:%Y-%m-%d}-{time.hour*3600:05}"
         file = os.path.join(restart_dir, 'iced.'+tstr+mstr+'.nc')
         file1 = os.path.join(kwargs['path'], 'iced.'+tstr+mstr+'.nc')
@@ -823,10 +824,6 @@ class Topaz5Model(Model[RegularGrid]):
                 if not os.path.exists(file):
                     raise RuntimeError(f"topaz.v5.model.run: input file missing: {file}")
 
-            # clean up some files from previous runs
-            self.c.run_job(f"cd {run_dir}; rm -f archm.* ovrtn_out summary_out", nproc=1)
-            self.c.run_job(f"echo > {log_file}", nproc=1)
-
             # build the shell command line
             model_exe = os.path.join(self.basedir, f'expt_{self.X}', 'build', f'src_{self.V}ZA-07Tsig0-i-sm-sse_relo_mpi', 'hycom_cice')
             shell_cmd = ""
@@ -836,8 +833,12 @@ class Topaz5Model(Model[RegularGrid]):
             shell_cmd += 'JOB_EXECUTE '+model_exe+" >& run.log"
 
             # run the model, give it 3 attempts
-            for i in range(3):
+            for i in range(1): #CHANGED from 3
                 try:
+                    # clean up some files from previous runs
+                    self.c.run_job(f"cd {run_dir}; rm -f archm.* ovrtn_out summary_out", nproc=1)
+                    self.c.run_job(f"echo > {log_file}", nproc=1)
+
                     job_opts = {
                         **kwargs,
                         'job_name': 'topaz5',
@@ -856,7 +857,7 @@ class Topaz5Model(Model[RegularGrid]):
                 if find_keyword_in_file(log_file, 'Exiting hycom_cice'):
                     run_success = True
                     break
-        assert run_success, f"model run failed after 3 attempts, check in {run_dir}"
+        assert run_success, f"model run failed after {i+1} attempts, check in {run_dir}"
 
         # move the output restart files to forecast_dir
         tstr = next_time.strftime('%Y_%j_%H_%M%S')

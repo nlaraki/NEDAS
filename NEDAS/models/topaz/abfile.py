@@ -778,7 +778,7 @@ class ABFileForcing(ABFile) :
         elems = [ (k,v["dtime1"]) for k,v in self._fields.items() if v["field"] == field]
         dist = numpy.array([elem[1]-dtime1 for elem in elems])
         # tolerance for max dist is 1 day
-        if numpy.min(numpy.abs(dist)) > 1.0 :
+        if len(dist)==0 or numpy.min(numpy.abs(dist)) > 1.0 :
             raise RuntimeError(f"cannot find matching time {dtime1} in file {self.basename}, closest time dist is {dist}.")
         i =numpy.argmin(numpy.abs(dist))
         rec,dt = elems[i]
