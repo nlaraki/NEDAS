@@ -343,7 +343,12 @@ class RegularGrid(Grid2DBase):
             ind = np.argsort(x[0,:])
             x = np.take(x, ind, axis=1)
             fld = np.take(fld, ind, axis=1)
-        im = ax.pcolor(x, y, fld, vmin=vmin, vmax=vmax, cmap=cmap, **kwargs)
+        ### following lines added by nejma to make Log cmap work
+        if kwargs.get('norm') != None :
+            im = ax.pcolor(x, y, fld, cmap=cmap, **kwargs)
+        else : 
+            ### end of lines added. If remove delete next indent
+            im = ax.pcolor(x, y, fld, vmin=vmin, vmax=vmax, cmap=cmap, **kwargs)
 
         self.set_xylim(ax)
         return im
